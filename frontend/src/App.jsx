@@ -4,6 +4,7 @@ export default function App() {
   const [info, setInfo] = useState(null)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
+  const [databaseStatus, setDatabaseStatus] = useState('loading')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -25,7 +26,18 @@ export default function App() {
         }
       }
     }
+    async function checkDatabase() {
+      try {
+        const response = await fetch('/api/ready', { signal: controller.signal })
+        if (!response.ok) throw new Error('unavailable')
+        const result = await response.json()
+        setDatabaseStatus(result.status === 'ready' ? 'connected' : 'unavailable')
+      } catch (cause) {
+        if (cause.name !== 'AbortError') setDatabaseStatus('unavailable')
+      }
+    }
     load()
+    checkDatabase()
     return () => controller.abort()
   }, [])
 
@@ -41,6 +53,9 @@ export default function App() {
           {status === 'loading' && <p className="mt-2 text-slate-600">Checking backend connection…</p>}
           {status === 'connected' && <p className="mt-2 text-emerald-700">● Backend connected · Version {info.version}</p>}
           {status === 'error' && <p className="mt-2 text-red-700">● Backend unavailable: {error} Please refresh to try again.</p>}
+          {databaseStatus === 'loading' && <p className="mt-2 text-slate-600">Checking database connection…</p>}
+          {databaseStatus === 'connected' && <p className="mt-2 text-emerald-700">● Database connected</p>}
+          {databaseStatus === 'unavailable' && <p className="mt-2 text-red-700">● Database unavailable. Please refresh to try again.</p>}
         </section>
       </div>
     </main>

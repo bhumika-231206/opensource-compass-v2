@@ -1,8 +1,13 @@
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from .database import get_session
 
 app = FastAPI(title="OpenSource Compass")
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -11,6 +16,15 @@ DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/api/ready")
+async def ready(session: Session = Depends(get_session)):
+    try:
+        session.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable") from None
+    return {"status": "ready"}
 
 
 @app.get("/api/info")

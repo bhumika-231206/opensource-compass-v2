@@ -23,12 +23,18 @@ case "${1:-}" in
     [[ -x "$ROOT/.venv/bin/uvicorn" ]] || { echo "Install backend dependencies first" >&2; exit 1; }
     [[ -d "$ROOT/frontend/node_modules" ]] || { echo "Install frontend dependencies first" >&2; exit 1; }
     (cd "$ROOT/frontend" && npm run build)
-    (umask 077; mkdir -p "$RUNTIME"; touch "$LOGFILE"; chmod 700 "$RUNTIME"; chmod 600 "$LOGFILE")
+    (umask 077; mkdir -p "$RUNTIME" "$ROOT/data"; touch "$LOGFILE"; chmod 700 "$RUNTIME" "$ROOT/data"; chmod 600 "$LOGFILE")
+    if ! (cd "$ROOT/backend" && umask 077 && "$ROOT/.venv/bin/python" -m alembic -c alembic.ini upgrade head); then
+      echo "Database migration failed; server was not started" >&2
+      exit 1
+    fi
     (cd "$ROOT/backend"; setsid "$ROOT/.venv/bin/uvicorn" app.main:app --host 0.0.0.0 --port "$PORT" >> "$LOGFILE" 2>&1 < /dev/null & echo $! > "$PIDFILE"; chmod 600 "$PIDFILE")
     for _ in {1..30}; do
-      if curl --silent --fail "http://127.0.0.1:$PORT/api/health" >/dev/null; then echo "Running at http://127.0.0.1:$PORT (PID $(cat "$PIDFILE"))"; exit 0; fi
+      if curl --silent --fail "http://127.0.0.1:$PORT/api/health" >/dev/null && curl --silent --fail "http://127.0.0.1:$PORT/api/ready" >/dev/null; then echo "Running at http://127.0.0.1:$PORT (PID $(cat "$PIDFILE"))"; exit 0; fi
       sleep 0.2
     done
+    if pid="$(running_pid)"; then kill "$pid"; fi
+    rm -f "$PIDFILE"
     echo "Server did not become healthy; see logs" >&2; exit 1 ;;
   stop)
     if pid="$(running_pid)"; then kill "$pid"; rm -f "$PIDFILE"; echo "Stopped PID $pid"; else echo "Not running"; fi ;;
