@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { identity, signInMessage, signOut } from './auth'
 
-export default function AuthControls({ user, onUserChange }) {
+export default function AuthControls({ user, onUserChange, onSignOut }) {
   const [busy, setBusy] = useState(true)
   const [message, setMessage] = useState(signInMessage)
 
@@ -25,6 +25,7 @@ export default function AuthControls({ user, onUserChange }) {
     try {
       await signOut()
       onUserChange(null)
+      onSignOut()
     } catch {
       setMessage('Could not confirm sign-out. Please refresh and try again.')
     } finally {
@@ -32,17 +33,16 @@ export default function AuthControls({ user, onUserChange }) {
     }
   }
 
-  const action = 'inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700'
   return (
-    <div className="mt-8" aria-live="polite">
-      {busy ? <p>{user ? 'Signing out…' : 'Checking sign-in…'}</p> : user ? (
-        <div className="flex flex-wrap items-center gap-3">
-          {user.avatar_url && <img className="h-9 w-9 rounded-full" src={user.avatar_url} referrerPolicy="no-referrer" alt="" />}
-          <span>{user.username}</span>
-          <button className={action} onClick={logout}>Sign out</button>
+    <div className="auth-controls" aria-live="polite">
+      {busy ? <span className="auth-loading">{user ? 'Signing out…' : 'Checking sign-in…'}</span> : user ? (
+        <div className="account-controls">
+          {user.avatar_url ? <img className="avatar" src={user.avatar_url} referrerPolicy="no-referrer" alt="" /> : <span className="avatar avatar-fallback" aria-hidden="true">{user.username?.slice(0, 1).toUpperCase()}</span>}
+          <span className="account-name">{user.username}</span>
+          <button className="text-button" onClick={logout}>Sign out</button>
         </div>
-      ) : <a className={action} href="/api/auth/github/login">Sign in with GitHub</a>}
-      {message && <p className="mt-2 text-red-700" role="alert">{message}</p>}
+      ) : <a className="button button-primary sign-in" href="/api/auth/github/login">Sign in with GitHub</a>}
+      {message && <p className="auth-message" role="alert">{message}</p>}
     </div>
   )
 }

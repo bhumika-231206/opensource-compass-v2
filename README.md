@@ -4,6 +4,8 @@ Discover smarter. Contribute confidently.
 
 OpenSource Compass provides public GitHub issue and repository discovery, explainable opportunity scores, optional GitHub sign-in, and private notes. The SQLite-backed FastAPI server serves the React frontend and JSON API from one origin on port 8765. Discovery needs no sign-in or paid service.
 
+The interface supports light and dark themes with a saved browser preference. Discover is available to everyone; My Notes and Account appear after GitHub sign-in. Search filters and results remain in place while moving between workspace views.
+
 ## Setup
 
 Requires Python 3.14+, Node.js 24+, and npm 11+ (the versions verified in this Codespace). From the repository root:

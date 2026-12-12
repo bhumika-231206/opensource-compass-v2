@@ -91,43 +91,45 @@ export default function PrivateNotes({ onSessionExpired }) {
   }
 
   return (
-    <section className="mt-12 rounded-2xl border border-slate-200 p-6" aria-labelledby="notes-heading">
-      <h2 id="notes-heading" className="text-2xl font-semibold">My private notes</h2>
-      <form onSubmit={save} className="mt-5 space-y-4">
+    <section className="page-section" aria-labelledby="notes-heading">
+      <div className="page-heading"><span className="eyebrow">YOUR WORKSPACE</span><h1 id="notes-heading">My Notes</h1><p>Keep useful context close while you explore contribution opportunities. Only you can see these notes.</p></div>
+      <div className="notes-panel"><h2>{editingId === null ? 'Create a note' : 'Edit note'}</h2>
+      <form onSubmit={save} className="note-form">
         <div>
-          <label htmlFor="note-title" className="block font-medium">Title</label>
+          <label htmlFor="note-title">Title</label>
           <input id="note-title" required maxLength={120} value={title} onChange={event => setTitle(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 p-2" />
+            className="note-input" />
         </div>
         <div>
-          <label htmlFor="note-content" className="block font-medium">Content</label>
+          <label htmlFor="note-content">Content</label>
           <textarea id="note-content" maxLength={10000} value={content} onChange={event => setContent(event.target.value)}
-            className="mt-1 min-h-28 w-full rounded-lg border border-slate-300 p-2" />
+            className="note-input" />
         </div>
-        <div className="flex gap-3">
-          <button disabled={pending} className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white disabled:opacity-50">
+        <div className="note-actions">
+          <button disabled={pending} className="button button-primary">
             {pending ? 'Saving…' : editingId === null ? 'Save note' : 'Save changes'}
           </button>
-          {editingId !== null && <button type="button" disabled={pending} onClick={resetForm}>Cancel edit</button>}
+          {editingId !== null && <button className="text-button" type="button" disabled={pending} onClick={resetForm}>Cancel edit</button>}
         </div>
       </form>
-      <div aria-live="polite" className="mt-4">
-        {error && <p role="alert" className="text-red-700">{error}</p>}
-        {message && <p className="text-emerald-700">{message}</p>}
+      <div aria-live="polite" className="notes-feedback">
+        {error && <p role="alert">{error}</p>}
+        {message && <p className="success">{message}</p>}
         {loading && <p>Loading notes…</p>}
-        {!loading && !error && notes.length === 0 && <p>No notes yet.</p>}
+        {!loading && !error && notes.length === 0 && <p>No notes yet. Save your first note above.</p>}
       </div>
-      <ul className="mt-5 space-y-4">
-        {notes.map(note => <li key={note.id} className="rounded-lg border border-slate-200 p-4">
-          <h3 className="font-semibold">{note.title}</h3>
-          <p className="mt-2 whitespace-pre-wrap break-words">{note.content}</p>
-          <div className="mt-3 flex gap-4">
-            <button type="button" disabled={pending} className="text-sky-700 disabled:opacity-50"
+      <ul className="notes-list">
+        {notes.map(note => <li key={note.id} className="note-card">
+          <h3>{note.title}</h3>
+          <p>{note.content}</p>
+          <div className="note-card-actions">
+            <button type="button" disabled={pending} className="text-button"
               onClick={() => { setEditingId(note.id); setTitle(note.title); setContent(note.content); setMessage(''); setError('') }}>Edit</button>
-            <button type="button" disabled={pending} className="text-red-700 disabled:opacity-50" onClick={() => remove(note)}>Delete</button>
+            <button type="button" disabled={pending} className="text-button delete" onClick={() => remove(note)}>Delete</button>
           </div>
         </li>)}
       </ul>
+      </div>
     </section>
   )
 }

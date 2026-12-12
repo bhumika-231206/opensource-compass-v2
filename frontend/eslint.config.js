@@ -13,6 +13,7 @@ export default [
     rules: {
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': 'warn',
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z]' }],
     },
   },
 ]

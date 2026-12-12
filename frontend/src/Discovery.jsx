@@ -1,45 +1,44 @@
-import { createElement, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const kinds = ['any', 'bugs', 'documentation', 'features', 'testing', 'accessibility', 'performance']
 const languages = ['', 'Python', 'JavaScript', 'TypeScript', 'Java', 'Go', 'Rust', 'C++']
-
-function Score({ label, value }) {
-  return <span className="rounded-full bg-sky-100 px-3 py-1 text-sm font-semibold text-sky-900">{label}: {value}/100</span>
-}
-
-function IssueCard({ issue }) {
-  return <article className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
-    <p className="text-sm text-slate-500">{issue.repository} · #{issue.number}</p>
-    <h3 className="mt-1 text-lg font-semibold"><a className="text-sky-800 underline decoration-sky-300 hover:text-sky-600" href={issue.url} target="_blank" rel="noopener noreferrer">{issue.title}</a></h3>
-    {issue.body_excerpt && <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm text-slate-700">{issue.body_excerpt}</p>}
-    <div className="mt-3 flex flex-wrap gap-2">{createElement(Score, { label: 'Opportunity', value: issue.scores.opportunity })}{createElement(Score, { label: 'Beginner suitability', value: issue.scores.beginner })}</div>
-    <p className="mt-3 text-xs text-slate-500">{issue.assignees ? 'Assigned' : 'Unassigned'} · {issue.comments} comments · Updated {issue.updated_at?.slice(0, 10)}</p>
-    {!!issue.labels.length && <p className="mt-2 text-xs text-slate-600">Labels: {issue.labels.join(', ')}</p>}
-    <details className="mt-3 rounded-lg bg-sky-50 p-3 text-sm"><summary className="cursor-pointer font-medium text-sky-900">Why these scores?</summary>
-      <p className="mt-2 text-slate-700">{issue.scores.explanations.join(' · ')}</p>
-      <p className="mt-2 text-slate-600">Opportunity: {Object.entries(issue.scores.opportunity_breakdown).map(([name, value]) => `${name} ${value}`).join(' · ')}</p>
-      <p className="mt-1 text-slate-600">Beginner: {Object.entries(issue.scores.beginner_breakdown).map(([name, value]) => `${name} ${value}`).join(' · ')}</p>
-      <p className="mt-2 text-slate-500">Scores are estimates from visible signals, not a guarantee of difficulty.</p>
-    </details>
-  </article>
-}
-
-function RepoCard({ repo }) {
-  return <article className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
-    <h3 className="text-lg font-semibold"><a className="text-sky-800 underline decoration-sky-300 hover:text-sky-600" href={repo.url} target="_blank" rel="noopener noreferrer">{repo.full_name}</a></h3>
-    <p className="mt-2 text-sm text-slate-700">{repo.description || 'No description provided.'}</p>
-    <p className="mt-3 text-xs text-slate-500">{repo.language || 'Language unspecified'} · {repo.stars} stars · {repo.open_issues} open issues · License: {repo.license || 'unverified'}</p>
-  </article>
-}
-
 const initial = { q: '', language: '', contribution_type: 'any', beginner: false, unassigned: false,
   max_age_days: '', active_within_days: '', max_comments: '', text_language: 'english', sort: 'opportunity' }
+const presets = [
+  { label: 'Good first issues', values: { beginner: true, sort: 'beginner' } },
+  { label: 'Documentation', values: { contribution_type: 'documentation' } },
+  { label: 'Low discussion', values: { max_comments: '5', sort: 'least_discussion' } },
+]
+
+function date(value) { return value ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Unknown' }
+function Score({ label, value, kind }) { return <span className={`score score-${kind}`}><span>{label}</span><strong>{value}<small>/100</small></strong></span> }
+function Excerpt({ text }) {
+  const [open, setOpen] = useState(false)
+  if (!text) return null
+  const long = text.length > 220
+  return <div className="excerpt"><p className="excerpt-text">{open || !long ? text : `${text.slice(0, 220).trimEnd()}…`}</p>{long && <button className="text-button" type="button" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Show less' : 'Read more'}</button>}</div>
+}
+function IssueCard({ issue }) {
+  return <article className="result-card"><div className="card-top"><span className="repo-name">{issue.repository} <span>· #{issue.number}</span></span><span className="card-date">Updated {date(issue.updated_at)}</span></div>
+    <h3><a href={issue.url} target="_blank" rel="noopener noreferrer">{issue.title}<span className="external" aria-hidden="true">↗</span></a></h3>
+    <Excerpt text={issue.body_excerpt}/>
+    {!!issue.labels?.length && <div className="label-row">{issue.labels.map(label => <span className="issue-label" key={label}>{label}</span>)}</div>}
+    <div className="card-footer"><div className="score-row"><Score label="Opportunity" value={issue.scores.opportunity} kind="opportunity"/><Score label="Beginner fit" value={issue.scores.beginner} kind="beginner"/></div><span className="meta-text">{issue.assignees ? 'Assigned' : 'Unassigned'} · {issue.comments} comments</span></div>
+    <details className="score-details"><summary>How are these scores calculated?</summary><div className="score-explanation"><p>{issue.scores.explanations.join(' · ')}</p><p><strong>Opportunity:</strong> {Object.entries(issue.scores.opportunity_breakdown).map(([name, value]) => `${name} ${value}`).join(' · ')}</p><p><strong>Beginner:</strong> {Object.entries(issue.scores.beginner_breakdown).map(([name, value]) => `${name} ${value}`).join(' · ')}</p><small>Scores estimate visible signals and do not guarantee difficulty.</small></div></details>
+  </article>
+}
+function RepoCard({ repo }) {
+  return <article className="result-card"><div className="card-top"><span className="repo-name">PUBLIC REPOSITORY</span><span className="card-date">Updated {date(repo.updated_at)}</span></div><h3><a href={repo.url} target="_blank" rel="noopener noreferrer">{repo.full_name}<span className="external" aria-hidden="true">↗</span></a></h3><p className="repo-description">{repo.description || 'No description provided.'}</p><div className="repo-stats"><span>{repo.language || 'Language unspecified'}</span><span>★ {repo.stars} stars</span><span>{repo.open_issues} open issues</span>{repo.license && <span>{repo.license} license</span>}</div></article>
+}
+function Field({ label, children }) { return <label className="filter-field"><span>{label}</span>{children}</label> }
 
 export default function Discovery() {
   const [tab, setTab] = useState('issues')
   const [draft, setDraft] = useState(initial)
   const [filters, setFilters] = useState(initial)
   const [page, setPage] = useState(1)
+  const [advanced, setAdvanced] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [state, setState] = useState({ status: 'loading', data: null, error: '' })
   const sequence = useRef(0)
 
@@ -47,65 +46,47 @@ export default function Discovery() {
     const controller = new AbortController()
     const current = ++sequence.current
     const query = new URLSearchParams({ page: String(page), per_page: '20' })
-    for (const [key, value] of Object.entries(filters)) {
-      if (value !== '' && value !== false && (tab === 'issues' || ['q', 'language', 'sort'].includes(key))) query.set(key, String(value))
-    }
+    for (const [key, value] of Object.entries(filters)) if (value !== '' && value !== false && (tab === 'issues' || ['q', 'language', 'sort'].includes(key))) query.set(key, String(value))
     if (tab === 'repositories' && !['best_match', 'stars', 'recently_updated'].includes(filters.sort)) query.set('sort', 'best_match')
     setState(previous => ({ ...previous, status: 'loading', error: '' }))
     fetch(`/api/discovery/${tab}?${query}`, { signal: controller.signal })
       .then(async response => {
         const result = await response.json()
-        if (!response.ok) {
-          const error = new Error(result.detail || 'Search failed. Please try again.')
-          error.rateLimited = response.status === 429
-          error.retryAfter = response.headers.get('Retry-After')
-          throw error
-        }
+        if (!response.ok) { const error = new Error(typeof result.detail === 'string' ? result.detail : 'Search failed. Please check your filters.'); error.rateLimited = response.status === 429; error.retryAfter = response.headers.get('Retry-After'); throw error }
         return result
       })
       .then(data => { if (current === sequence.current) setState({ status: 'ready', data, error: '' }) })
-      .catch(error => {
-        if (error.name !== 'AbortError' && current === sequence.current) {
-          setState({ status: error.rateLimited ? 'rate-limit' : 'error', data: null,
-            error: error.rateLimited ? `GitHub rate limit reached. Try again in about ${error.retryAfter || 60} seconds.` : error.message })
-        }
-      })
+      .catch(error => { if (error.name !== 'AbortError' && current === sequence.current) setState({ status: error.rateLimited ? 'rate-limit' : 'error', data: null, error: error.rateLimited ? `GitHub rate limit reached. Try again in about ${error.retryAfter || 60} seconds.` : error.message }) })
     return () => controller.abort()
-  }, [tab, filters, page])
+  }, [tab, filters, page, retry])
 
   function update(name, value) { setDraft(current => ({ ...current, [name]: value })) }
   function submit(event) { event.preventDefault(); setPage(1); setFilters({ ...draft }) }
-  function selectTab(next) { setTab(next); setPage(1); setFilters({ ...draft, sort: next === 'repositories' ? 'best_match' : 'opportunity' }); setDraft(current => ({ ...current, sort: next === 'repositories' ? 'best_match' : 'opportunity' })) }
+  function selectTab(next) { if (next === tab) return; setState({ status: 'loading', data: null, error: '' }); setTab(next); setPage(1); const sort = next === 'repositories' ? 'best_match' : 'opportunity'; setFilters(current => ({ ...current, sort })); setDraft(current => ({ ...current, sort })) }
+  function applyPreset(values) { const next = { ...initial, ...values }; if (tab !== 'issues') setState({ status: 'loading', data: null, error: '' }); setTab('issues'); setDraft(next); setFilters(next); setPage(1) }
+  const active = Object.entries(filters).filter(([key, value]) => !['q', 'sort'].includes(key) && value !== initial[key]).map(([key, value]) => ({ key, label: key.replaceAll('_', ' '), value: value === true ? 'on' : String(value) }))
+  const pagination = state.data?.pagination
+  const from = state.data?.items.length ? (page - 1) * 20 + 1 : 0
+  const to = from ? from + state.data.items.length - 1 : 0
 
-  return <section className="mt-12" aria-label="Discover public contribution opportunities">
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-semibold uppercase tracking-widest text-sky-600">Discover</p><h2 className="mt-1 text-3xl font-bold">Find a place to contribute</h2></div><p className="max-w-sm text-sm text-slate-500">Public GitHub results. Scores rank a limited candidate pool and estimate suitability.</p></div>
-    <div className="mt-6 flex gap-2" role="tablist" aria-label="Discovery type">
-      {['issues', 'repositories'].map(name => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => selectTab(name)} className={`rounded-full px-5 py-2 font-medium capitalize ${tab === name ? 'bg-sky-600 text-white' : 'bg-sky-50 text-sky-800 hover:bg-sky-100'}`}>{name}</button>)}
-    </div>
-    <form onSubmit={submit} className="mt-5 rounded-2xl border border-sky-100 bg-sky-50 p-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-medium">Search keywords or owner/repository<input aria-label="Search keywords or owner/repository" maxLength="120" value={draft.q} onChange={event => update('q', event.target.value)} placeholder="e.g. Python beginner bug" className="mt-1 w-full rounded-lg border border-sky-200 bg-white p-2" /></label>
-        <label className="text-sm font-medium">Programming language<select value={draft.language} onChange={event => update('language', event.target.value)} className="mt-1 w-full rounded-lg border border-sky-200 bg-white p-2">{languages.map(value => <option key={value} value={value}>{value || 'Any language'}</option>)}</select></label>
-        {tab === 'issues' && <>
-          <label className="text-sm font-medium">Contribution type<select value={draft.contribution_type} onChange={event => update('contribution_type', event.target.value)} className="mt-1 w-full rounded-lg border border-sky-200 bg-white p-2">{kinds.map(value => <option key={value} value={value}>{value === 'any' ? 'Any type' : value}</option>)}</select></label>
-          <label className="text-sm font-medium">Issue text language<select value={draft.text_language} onChange={event => update('text_language', event.target.value)} className="mt-1 w-full rounded-lg border border-sky-200 bg-white p-2"><option value="english">English first</option><option value="all">All languages</option></select></label>
-          <label className="text-sm font-medium">Created within<select value={draft.max_age_days} onChange={event => update('max_age_days', event.target.value)} className="mt-1 w-full rounded-lg border border-sky-200 bg-white p-2"><option value="">Any age</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select></label>
-          <label className="text-sm font-medium">Active within<select value={draft.active_within_days} onChange={event => update('active_within_days', event.target.value)} className="mt-1 w-full rounded-lg border border-sky-200 bg-white p-2"><option value="">Any time</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select></label>
-          <label className="text-sm font-medium">Maximum comments<select value={draft.max_comments} onChange={event => update('max_comments', event.target.value)} className="mt-1 w-full rounded-lg border border-sky-200 bg-white p-2"><option value="">Any</option><option value="0">0</option><option value="5">5</option><option value="20">20</option></select></label>
-          <div className="flex flex-wrap items-center gap-5 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked={draft.beginner} onChange={event => update('beginner', event.target.checked)} />Beginner labels</label><label className="flex items-center gap-2"><input type="checkbox" checked={draft.unassigned} onChange={event => update('unassigned', event.target.checked)} />Unassigned</label></div>
-        </>}
-        <label className="text-sm font-medium">Sort by<select value={draft.sort} onChange={event => update('sort', event.target.value)} className="mt-1 w-full rounded-lg border border-sky-200 bg-white p-2">{(tab === 'issues' ? [['opportunity', 'Opportunity score'], ['beginner', 'Beginner suitability'], ['newest', 'Newest'], ['recently_updated', 'Recently updated'], ['least_discussion', 'Least discussion']] : [['best_match', 'Best match'], ['stars', 'Stars'], ['recently_updated', 'Recently updated']]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      </div>
-      <button type="submit" className="mt-5 rounded-lg bg-sky-600 px-6 py-2 font-semibold text-white hover:bg-sky-700">Search {tab}</button>
-    </form>
-    <div aria-live="polite" className="mt-6">
-      {state.status === 'loading' && <p className="rounded-xl bg-sky-50 p-5 text-slate-700">Searching public GitHub results…</p>}
-      {(state.status === 'error' || state.status === 'rate-limit') && <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-900"><p>{state.error}</p><button className="mt-2 font-semibold underline" onClick={() => setFilters({ ...filters })}>Try again</button></div>}
-      {state.status === 'ready' && <>
-        {!state.data.items.length ? <p className="rounded-xl bg-sky-50 p-5 text-slate-700">No matching public results in this candidate pool. Try broader filters or different keywords.</p> : <div className="grid gap-4">{state.data.items.map(item => tab === 'issues' ? createElement(IssueCard, { key: item.url, issue: item }) : createElement(RepoCard, { key: item.url, repo: item }))}</div>}
-        <div className="mt-5 flex items-center gap-4"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)} className="rounded-lg border border-sky-200 px-4 py-2 disabled:opacity-40">Previous</button><span>Page {page}</span><button type="button" disabled={!state.data.pagination.has_next} onClick={() => setPage(value => value + 1)} className="rounded-lg border border-sky-200 px-4 py-2 disabled:opacity-40">Next</button></div>
-        <p className="mt-4 text-xs text-slate-500">{state.data.limitations.join(' ')}</p>
-      </>}
+  return <section className="page-section discovery" aria-label="Discover public contribution opportunities">
+    <div className="page-heading"><span className="eyebrow">DISCOVER / OPEN SOURCE</span><h1>Find work worth doing.</h1><p>Explore public GitHub issues and repositories, with clear signals to help you choose where to contribute.</p></div>
+    <div className="search-panel"><div className="tab-list" role="tablist" aria-label="Discovery type">{['issues', 'repositories'].map(name => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => selectTab(name)} className={tab === name ? 'tab active' : 'tab'}>{name === 'issues' ? 'Issues' : 'Repositories'}</button>)}</div>
+      <form onSubmit={submit}><label className="search-label" htmlFor="discovery-query">Search keywords or owner/repository</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="discovery-query" maxLength="120" value={draft.q} onChange={event => update('q', event.target.value)} placeholder="Search topics, issues, or owner/repository"/><button className="button button-primary" type="submit">Search <span aria-hidden="true">→</span></button></div>
+        <div className="preset-row"><span>Try:</span>{presets.map(preset => <button type="button" className="preset" key={preset.label} onClick={() => applyPreset(preset.values)}>{preset.label}</button>)}</div>
+        <div className="filters-heading"><span className="eyebrow">REFINE RESULTS</span><button type="button" className="text-button" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced}>{advanced ? 'Hide' : 'More'} filters <span aria-hidden="true">{advanced ? '−' : '+'}</span></button></div>
+        <div className="filter-grid"><Field label="Language"><select value={draft.language} onChange={event => update('language', event.target.value)}>{languages.map(value => <option key={value} value={value}>{value || 'Any language'}</option>)}</select></Field>
+          {tab === 'issues' && <Field label="Contribution type"><select value={draft.contribution_type} onChange={event => update('contribution_type', event.target.value)}>{kinds.map(value => <option key={value} value={value}>{value === 'any' ? 'Any type' : value}</option>)}</select></Field>}
+          <Field label="Sort by"><select value={draft.sort} onChange={event => update('sort', event.target.value)}>{(tab === 'issues' ? [['opportunity', 'Opportunity score'], ['beginner', 'Beginner suitability'], ['newest', 'Newest'], ['recently_updated', 'Recently updated'], ['least_discussion', 'Least discussion']] : [['best_match', 'Best match'], ['stars', 'Stars'], ['recently_updated', 'Recently updated']]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field></div>
+        {advanced && tab === 'issues' && <div className="filter-grid advanced-filters"><Field label="Issue text language"><select value={draft.text_language} onChange={event => update('text_language', event.target.value)}><option value="english">English first</option><option value="all">All languages</option></select></Field><Field label="Created within"><select value={draft.max_age_days} onChange={event => update('max_age_days', event.target.value)}><option value="">Any age</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select></Field><Field label="Active within"><select value={draft.active_within_days} onChange={event => update('active_within_days', event.target.value)}><option value="">Any time</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select></Field><Field label="Maximum comments"><select value={draft.max_comments} onChange={event => update('max_comments', event.target.value)}><option value="">Any</option><option value="0">0</option><option value="5">5</option><option value="20">20</option></select></Field><label className="check-field"><input type="checkbox" checked={draft.beginner} onChange={event => update('beginner', event.target.checked)}/>Beginner labels</label><label className="check-field"><input type="checkbox" checked={draft.unassigned} onChange={event => update('unassigned', event.target.checked)}/>Unassigned</label></div>}
+      </form></div>
+    {active.length > 0 && <div className="active-filters"><span>Active filters</span>{active.map(item => <span className="active-chip" key={item.key}>{item.label}: {item.value}</span>)}<button className="text-button" onClick={() => { setDraft(initial); setFilters(initial); setPage(1) }}>Clear all</button></div>}
+    <div className="results-heading"><div><span className="eyebrow">SEARCH RESULTS</span><h2>{tab === 'issues' ? 'Issues' : 'Repositories'} <span className="result-count">{pagination?.candidate_count ?? '—'}</span></h2></div>{pagination && <p>Showing {from}–{to} of {pagination.candidate_count} ranked candidates</p>}</div>
+    <div aria-live="polite" className="results-region">
+      {state.status === 'loading' && <div className="skeleton-list" aria-label="Searching public GitHub results">{[1, 2, 3].map(n => <div className="skeleton-card" key={n}><i/><i/><i/><i/></div>)}</div>}
+      {(state.status === 'error' || state.status === 'rate-limit') && <div className="feedback-panel" role="alert"><h3>{state.status === 'rate-limit' ? 'GitHub needs a moment' : 'Could not load results'}</h3><p>{state.error}</p><button className="button button-secondary" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
+      {state.status === 'ready' && <>{!state.data.items.length ? <div className="feedback-panel"><h3>No matches in this candidate pool</h3><p>Try broader filters or a different search. GitHub results are limited to the first 100 candidates.</p><button className="button button-secondary" onClick={() => { setDraft(initial); setFilters(initial); setPage(1) }}>Clear filters</button></div> : <div className="results-list">{state.data.items.map(item => tab === 'issues' ? <IssueCard key={item.url} issue={item}/> : <RepoCard key={item.url} repo={item}/>)}</div>}
+        <div className="pagination"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)}>← Previous</button><span>Page {page} · {pagination.candidate_count} candidates</span><button type="button" disabled={!pagination.has_next} onClick={() => setPage(value => value + 1)}>Next →</button></div><p className="limitations">{state.data.limitations.join(' ')}</p></>}
     </div>
   </section>
 }

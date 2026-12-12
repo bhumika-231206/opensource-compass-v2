@@ -1,71 +1,66 @@
-import { createElement, useCallback, useEffect, useState } from 'react'
-import AuthControls from "./AuthControls"
+import { useCallback, useEffect, useState } from 'react'
+import AuthControls from './AuthControls'
 import PrivateNotes from './PrivateNotes'
 import Discovery from './Discovery'
 
+function CompassMark() {
+  return <svg className="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17" stroke="currentColor" strokeWidth="2"/><circle cx="20" cy="20" r="2" fill="currentColor"/><path d="m24.5 15.5-3 6-6 3 3-6 6-3Z" fill="currentColor"/><path d="M20 4v5M20 31v5M4 20h5M31 20h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+}
+
 export default function App() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+  const [view, setView] = useState('discover')
+  const [menuOpen, setMenuOpen] = useState(false)
   const [info, setInfo] = useState(null)
   const [status, setStatus] = useState('loading')
-  const [error, setError] = useState('')
   const [databaseStatus, setDatabaseStatus] = useState('loading')
   const [user, setUser] = useState(null)
-  const expireSession = useCallback(() => setUser(null), [])
+  const expireSession = useCallback(() => { setUser(null); setView('discover') }, [])
 
   useEffect(() => {
     const controller = new AbortController()
-    async function load() {
-      try {
-        const [infoResponse, healthResponse] = await Promise.all([
-          fetch('/api/info', { signal: controller.signal }),
-          fetch('/api/health', { signal: controller.signal }),
-        ])
-        if (!infoResponse.ok || !healthResponse.ok) throw new Error('The backend did not respond successfully.')
-        const [project, health] = await Promise.all([infoResponse.json(), healthResponse.json()])
-        if (health.status !== 'ok') throw new Error('The backend reported an unhealthy status.')
-        setInfo(project)
-        setStatus('connected')
-      } catch (cause) {
-        if (cause.name !== 'AbortError') {
-          setError(cause.message || 'Could not connect to the backend.')
-          setStatus('error')
-        }
-      }
-    }
-    async function checkDatabase() {
-      try {
-        const response = await fetch('/api/ready', { signal: controller.signal })
-        if (!response.ok) throw new Error('unavailable')
-        const result = await response.json()
-        setDatabaseStatus(result.status === 'ready' ? 'connected' : 'unavailable')
-      } catch (cause) {
-        if (cause.name !== 'AbortError') setDatabaseStatus('unavailable')
-      }
-    }
-    load()
-    checkDatabase()
+    Promise.all([fetch('/api/info', { signal: controller.signal }), fetch('/api/health', { signal: controller.signal })])
+      .then(async ([project, health]) => {
+        if (!project.ok || !health.ok) throw new Error('unavailable')
+        const [details, result] = await Promise.all([project.json(), health.json()])
+        if (result.status !== 'ok') throw new Error('unavailable')
+        setInfo(details); setStatus('connected')
+      }).catch(error => { if (error.name !== 'AbortError') setStatus('unavailable') })
+    fetch('/api/ready', { signal: controller.signal })
+      .then(async response => response.ok && (await response.json()).status === 'ready')
+      .then(ready => setDatabaseStatus(ready ? 'connected' : 'unavailable'))
+      .catch(error => { if (error.name !== 'AbortError') setDatabaseStatus('unavailable') })
     return () => controller.abort()
   }, [])
 
-  return (
-    <main className="min-h-screen bg-white text-slate-900">
-      <div className="mx-auto max-w-4xl px-6 py-16 sm:py-24">
-        <div className="mb-12 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-sky-500 text-xl font-bold text-white" aria-hidden="true">✦</div>
-        <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-sky-600">Open source starts here</p>
-        <h1 className="max-w-2xl text-5xl font-bold tracking-tight sm:text-6xl">{info?.name || 'OpenSource Compass'}</h1>
-        <p className="mt-6 max-w-xl text-xl leading-relaxed text-slate-600">{info?.tagline || 'Discover smarter. Contribute confidently.'}</p>
-        {createElement(AuthControls, { user, onUserChange: setUser })}
-        {user && createElement(PrivateNotes, { key: user.username, onSessionExpired: expireSession })}
-        {createElement(Discovery)}
-        <section className="mt-16 rounded-2xl border border-sky-100 bg-sky-50 p-6" aria-live="polite">
-          <h2 className="text-lg font-semibold">Application status</h2>
-          {status === 'loading' && <p className="mt-2 text-slate-600">Checking backend connection…</p>}
-          {status === 'connected' && <p className="mt-2 text-emerald-700">● Backend connected · Version {info.version}</p>}
-          {status === 'error' && <p className="mt-2 text-red-700">● Backend unavailable: {error} Please refresh to try again.</p>}
-          {databaseStatus === 'loading' && <p className="mt-2 text-slate-600">Checking database connection…</p>}
-          {databaseStatus === 'connected' && <p className="mt-2 text-emerald-700">● Database connected</p>}
-          {databaseStatus === 'unavailable' && <p className="mt-2 text-red-700">● Database unavailable. Please refresh to try again.</p>}
-        </section>
-      </div>
-    </main>
-  )
+  function toggleTheme() {
+    const next = theme === 'light' ? 'dark' : 'light'
+    document.documentElement.dataset.theme = next
+    localStorage.setItem('compass-theme', next)
+    setTheme(next)
+  }
+  function navigate(next) { setView(next); setMenuOpen(false); window.scrollTo(0, 0) }
+
+  return <div className="app-shell">
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`} aria-label="Primary navigation">
+      <div className="brand"><CompassMark/><div><strong>OpenSource<br/>Compass</strong><span>Find your next contribution</span></div></div>
+      <div className="sidebar-label">WORKSPACE</div>
+      <nav className="side-nav" aria-label="Main">
+        <button className={view === 'discover' ? 'nav-item selected' : 'nav-item'} onClick={() => navigate('discover')} aria-current={view === 'discover' ? 'page' : undefined}><span aria-hidden="true">⌕</span> Discover</button>
+        {user && <button className={view === 'notes' ? 'nav-item selected' : 'nav-item'} onClick={() => navigate('notes')} aria-current={view === 'notes' ? 'page' : undefined}><span aria-hidden="true">▤</span> My Notes</button>}
+        {user && <button className={view === 'account' ? 'nav-item selected' : 'nav-item'} onClick={() => navigate('account')} aria-current={view === 'account' ? 'page' : undefined}><span aria-hidden="true">◉</span> Account</button>}
+      </nav>
+      <div className="sidebar-bottom"><span className="eyebrow">SYSTEM STATUS</span><div className="status-line"><span className={`status-dot ${status}`}/><span>API {status}</span></div><div className="status-line"><span className={`status-dot ${databaseStatus}`}/><span>Database {databaseStatus}</span></div>{info?.version && <small>Version {info.version}</small>}</div>
+    </aside>
+    {menuOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)}/>}
+    <div className="app-main">
+      <header className="topbar"><div className="topbar-left"><button className="icon-button menu-button" aria-label="Open navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button><span className="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{view === 'notes' ? 'My Notes' : view === 'account' ? 'Account' : 'Discover'}</strong></span></div><div className="topbar-actions"><button className="icon-button theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>{theme === 'light' ? '☾' : '☀'}</button><AuthControls user={user} onUserChange={setUser} onSignOut={() => navigate('discover')}/></div></header>
+      <main id="main-content" className="content">
+        <div hidden={view !== 'discover'}><Discovery/></div>
+        {user && view === 'notes' && <PrivateNotes key={user.username} onSessionExpired={expireSession}/>}
+        {user && view === 'account' && <section className="page-section"><div className="page-heading"><span className="eyebrow">YOUR WORKSPACE</span><h1>Account</h1><p>Your GitHub identity is connected to your private notes.</p></div><div className="account-panel">{user.avatar_url && <img src={user.avatar_url} referrerPolicy="no-referrer" alt=""/>}<div><span className="eyebrow">SIGNED IN WITH GITHUB</span><h2>{user.username}</h2><p>Notes are only visible to your account.</p></div></div></section>}
+      </main>
+    </div>
+  </div>
 }
