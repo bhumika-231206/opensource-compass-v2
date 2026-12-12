@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { identity, signInMessage, signOut } from './auth'
 
-export default function AuthControls() {
-  const [user, setUser] = useState(null)
+export default function AuthControls({ user, onUserChange }) {
   const [busy, setBusy] = useState(true)
   const [message, setMessage] = useState(signInMessage)
 
@@ -12,20 +11,20 @@ export default function AuthControls() {
       window.history.replaceState(null, '', '/')
     }
     identity(controller.signal)
-      .then(setUser)
+      .then(onUserChange)
       .catch(error => {
         if (error.name !== 'AbortError') setMessage('Could not check your sign-in. Please refresh.')
       })
       .finally(() => { if (!controller.signal.aborted) setBusy(false) })
     return () => controller.abort()
-  }, [])
+  }, [onUserChange])
 
   async function logout() {
     setBusy(true)
     setMessage('')
     try {
       await signOut()
-      setUser(null)
+      onUserChange(null)
     } catch {
       setMessage('Could not confirm sign-out. Please refresh and try again.')
     } finally {

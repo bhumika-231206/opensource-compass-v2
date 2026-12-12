@@ -9,12 +9,14 @@ from sqlalchemy.orm import Session
 
 from .auth import router as auth_router, verify_mutation
 from .database import SessionLocal, get_session
+from .notes import router as notes_router
 
 app = FastAPI(title="OpenSource Compass")
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 
 app.include_router(auth_router)
+app.include_router(notes_router)
 
 
 @app.middleware("http")
@@ -29,7 +31,7 @@ async def auth_headers(request: Request, call_next):
             response = await call_next(request)
     else:
         response = await call_next(request)
-    if request.url.path.startswith("/api/auth/"):
+    if request.url.path.startswith(("/api/auth/", "/api/notes")):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
     return response

@@ -1,11 +1,14 @@
-import { createElement, useEffect, useState } from 'react'
+import { createElement, useCallback, useEffect, useState } from 'react'
 import AuthControls from "./AuthControls"
+import PrivateNotes from './PrivateNotes'
 
 export default function App() {
   const [info, setInfo] = useState(null)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [databaseStatus, setDatabaseStatus] = useState('loading')
+  const [user, setUser] = useState(null)
+  const expireSession = useCallback(() => setUser(null), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -49,7 +52,8 @@ export default function App() {
         <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-sky-600">Open source starts here</p>
         <h1 className="max-w-2xl text-5xl font-bold tracking-tight sm:text-6xl">{info?.name || 'OpenSource Compass'}</h1>
         <p className="mt-6 max-w-xl text-xl leading-relaxed text-slate-600">{info?.tagline || 'Discover smarter. Contribute confidently.'}</p>
-        {createElement(AuthControls)}
+        {createElement(AuthControls, { user, onUserChange: setUser })}
+        {user && createElement(PrivateNotes, { key: user.username, onSessionExpired: expireSession })}
         <section className="mt-16 rounded-2xl border border-sky-100 bg-sky-50 p-6" aria-live="polite">
           <h2 className="text-lg font-semibold">Application status</h2>
           {status === 'loading' && <p className="mt-2 text-slate-600">Checking backend connection…</p>}
