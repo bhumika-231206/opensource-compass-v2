@@ -2,9 +2,15 @@
 
 Discover smarter. Contribute confidently.
 
-OpenSource Compass provides public GitHub issue and repository discovery, explainable opportunity scores, optional GitHub sign-in, and private notes. The SQLite-backed FastAPI server serves the React frontend and JSON API from one origin on port 8765. Discovery needs no sign-in or paid service.
+OpenSource Compass provides public GitHub issue and repository discovery, explainable opportunity scores, optional GitHub sign-in, and a private personal workspace. The SQLite-backed FastAPI server serves the React frontend and JSON API from one origin on port 8765. Discovery needs no sign-in or paid service.
 
-The interface supports light and dark themes with a saved browser preference. Discover is available to everyone; My Notes and Account appear after GitHub sign-in. Search filters and results remain in place while moving between workspace views.
+The interface supports light and dark themes with a saved browser preference. Discover is available to everyone; Dashboard, Bookmarks, Contributions, My Notes and Profile appear after GitHub sign-in. Search filters and results remain in place while moving between workspace views.
+
+## Personal workspace
+
+Sign in with GitHub to save an issue from a discovery card or start tracking it. Bookmarks have search, sorting, tracked-state filtering and optional personal notes. Contributions have seven manually recorded statuses, notes, an optional GitHub pull request URL, timestamps and a history of changes that remains after a tracking record is deleted. The dashboard calculates counts and recent activity from your own saved records; it never creates sample statistics. A status of **Completed** records what you entered and does not assert that GitHub merged or accepted anything.
+
+Profile stores preferred languages, skills, experience level, contribution types, beginner-friendly preference and unassigned-issue preference. You can edit or reset them. These preferences are stored for a later recommendation phase and do not change current discovery results. See the [private workspace API](docs/workspace-api.md).
 
 ## Setup
 
@@ -62,4 +68,4 @@ From `backend/`, run `../.venv/bin/python -m alembic -c alembic.ini upgrade head
 git diff --check
 ```
 
-See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and [discovery API](docs/discovery-api.md).
+See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [discovery API](docs/discovery-api.md), and [workspace API](docs/workspace-api.md).

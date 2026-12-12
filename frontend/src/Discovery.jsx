@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { issueInput } from './workspace'
 
 const kinds = ['any', 'bugs', 'documentation', 'features', 'testing', 'accessibility', 'performance']
 const languages = ['', 'Python', 'JavaScript', 'TypeScript', 'Java', 'Go', 'Rust', 'C++']
@@ -18,12 +19,25 @@ function Excerpt({ text }) {
   const long = text.length > 220
   return <div className="excerpt"><p className="excerpt-text">{open || !long ? text : `${text.slice(0, 220).trimEnd()}…`}</p>{long && <button className="text-button" type="button" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Show less' : 'Read more'}</button>}</div>
 }
-function IssueCard({ issue }) {
+function IssueCard({ issue, user, workspace, onBookmarks, onContributions, onGuestPrompt }) {
+  const bookmark = workspace.bookmarks.find(item => item.github_issue_id === issue.id)
+  const contribution = workspace.contributions.find(item => item.github_issue_id === issue.id)
+  async function save() {
+    if (!user) { onGuestPrompt(); return }
+    if (bookmark) await workspace.mutate(`/bookmarks/${bookmark.id}`, { method: 'DELETE' }, 'Bookmark removed.')
+    else await workspace.mutate('/bookmarks', { method: 'POST', body: issueInput(issue) }, 'Issue bookmarked.')
+  }
+  async function track() {
+    if (!user) { onGuestPrompt(); return }
+    if (contribution) { onContributions(); return }
+    if (await workspace.mutate('/contributions', { method: 'POST', body: { ...issueInput(issue), status: 'interested' } }, 'Contribution added.')) onContributions()
+  }
   return <article className="result-card"><div className="card-top"><span className="repo-name">{issue.repository} <span>· #{issue.number}</span></span><span className="card-date">Updated {date(issue.updated_at)}</span></div>
     <h3><a href={issue.url} target="_blank" rel="noopener noreferrer">{issue.title}<span className="external" aria-hidden="true">↗</span></a></h3>
     <Excerpt text={issue.body_excerpt}/>
     {!!issue.labels?.length && <div className="label-row">{issue.labels.map(label => <span className="issue-label" key={label}>{label}</span>)}</div>}
     <div className="card-footer"><div className="score-row"><Score label="Opportunity" value={issue.scores.opportunity} kind="opportunity"/><Score label="Beginner fit" value={issue.scores.beginner} kind="beginner"/></div><span className="meta-text">{issue.assignees ? 'Assigned' : 'Unassigned'} · {issue.comments} comments</span></div>
+    <div className="discovery-actions"><button className="button button-secondary" disabled={workspace.pending || (user && workspace.loading)} onClick={save}>{bookmark ? '★ Saved · Remove' : '☆ Save issue'}</button><button className="button button-secondary" disabled={workspace.pending || (user && workspace.loading)} onClick={track}>{contribution ? 'View tracking' : 'Track contribution'}</button>{bookmark && <button className="text-button" onClick={onBookmarks}>Bookmarks →</button>}</div>
     <details className="score-details"><summary>How are these scores calculated?</summary><div className="score-explanation"><p>{issue.scores.explanations.join(' · ')}</p><p><strong>Opportunity:</strong> {Object.entries(issue.scores.opportunity_breakdown).map(([name, value]) => `${name} ${value}`).join(' · ')}</p><p><strong>Beginner:</strong> {Object.entries(issue.scores.beginner_breakdown).map(([name, value]) => `${name} ${value}`).join(' · ')}</p><small>Scores estimate visible signals and do not guarantee difficulty.</small></div></details>
   </article>
 }
@@ -32,13 +46,14 @@ function RepoCard({ repo }) {
 }
 function Field({ label, children }) { return <label className="filter-field"><span>{label}</span>{children}</label> }
 
-export default function Discovery() {
+export default function Discovery({ user, workspace, onBookmarks, onContributions }) {
   const [tab, setTab] = useState('issues')
   const [draft, setDraft] = useState(initial)
   const [filters, setFilters] = useState(initial)
   const [page, setPage] = useState(1)
   const [advanced, setAdvanced] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [guestPrompt, setGuestPrompt] = useState(false)
   const [state, setState] = useState({ status: 'loading', data: null, error: '' })
   const sequence = useRef(0)
 
@@ -82,10 +97,11 @@ export default function Discovery() {
       </form></div>
     {active.length > 0 && <div className="active-filters"><span>Active filters</span>{active.map(item => <span className="active-chip" key={item.key}>{item.label}: {item.value}</span>)}<button className="text-button" onClick={() => { setDraft(initial); setFilters(initial); setPage(1) }}>Clear all</button></div>}
     <div className="results-heading"><div><span className="eyebrow">SEARCH RESULTS</span><h2>{tab === 'issues' ? 'Issues' : 'Repositories'} <span className="result-count">{pagination?.candidate_count ?? '—'}</span></h2></div>{pagination && <p>Showing {from}–{to} of {pagination.candidate_count} ranked candidates</p>}</div>
+    {guestPrompt && !user && <div className="guest-prompt" role="status">Sign in with GitHub to save issues and track contributions. <a href="/api/auth/github/login">Sign in</a><button className="text-button" onClick={() => setGuestPrompt(false)}>Dismiss</button></div>}
     <div aria-live="polite" className="results-region">
       {state.status === 'loading' && <div className="skeleton-list" aria-label="Searching public GitHub results">{[1, 2, 3].map(n => <div className="skeleton-card" key={n}><i/><i/><i/><i/></div>)}</div>}
       {(state.status === 'error' || state.status === 'rate-limit') && <div className="feedback-panel" role="alert"><h3>{state.status === 'rate-limit' ? 'GitHub needs a moment' : 'Could not load results'}</h3><p>{state.error}</p><button className="button button-secondary" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
-      {state.status === 'ready' && <>{!state.data.items.length ? <div className="feedback-panel"><h3>No matches in this candidate pool</h3><p>Try broader filters or a different search. GitHub results are limited to the first 100 candidates.</p><button className="button button-secondary" onClick={() => { setDraft(initial); setFilters(initial); setPage(1) }}>Clear filters</button></div> : <div className="results-list">{state.data.items.map(item => tab === 'issues' ? <IssueCard key={item.url} issue={item}/> : <RepoCard key={item.url} repo={item}/>)}</div>}
+      {state.status === 'ready' && <>{!state.data.items.length ? <div className="feedback-panel"><h3>No matches in this candidate pool</h3><p>Try broader filters or a different search. GitHub results are limited to the first 100 candidates.</p><button className="button button-secondary" onClick={() => { setDraft(initial); setFilters(initial); setPage(1) }}>Clear filters</button></div> : <div className="results-list">{state.data.items.map(item => tab === 'issues' ? <IssueCard key={item.url} issue={item} user={user} workspace={workspace} onBookmarks={onBookmarks} onContributions={onContributions} onGuestPrompt={() => setGuestPrompt(true)}/> : <RepoCard key={item.url} repo={item}/>)}</div>}
         <div className="pagination"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)}>← Previous</button><span>Page {page} · {pagination.candidate_count} candidates</span><button type="button" disabled={!pagination.has_next} onClick={() => setPage(value => value + 1)}>Next →</button></div><p className="limitations">{state.data.limitations.join(' ')}</p></>}
     </div>
   </section>
