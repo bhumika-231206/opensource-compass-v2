@@ -121,7 +121,7 @@ def test_login_update_rotation_and_logout(site, monkeypatch):
     assert calls[1].headers["authorization"] == "Bearer fixture-access"
     first = client.get(AUTH + "/csrf")
     assert first.headers["cache-control"] == "no-store"
-    assert client.get(AUTH + "/me").json() == {"username": "fixture", "avatar_url": PROFILE["avatar_url"]}
+    assert client.get(AUTH + "/me").json() == {"id": 1, "username": "fixture", "avatar_url": PROFILE["avatar_url"]}
     profile["login"] = "renamed"
     current = signed_in(client)
     assert current != old
@@ -234,11 +234,13 @@ def test_account_isolation_and_central_guard(site, monkeypatch):
     provider(monkeypatch)
     first_cookie = signed_in(first)
     first_token = first.get(AUTH + "/csrf").json()["token"]
-    provider(monkeypatch, {**PROFILE, "id": 999, "login": "other"})
+    # GitHub usernames can be renamed or reused; identity must use the stable account ID.
+    provider(monkeypatch, {**PROFILE, "id": 999, "login": "fixture"})
     with TestClient(app, base_url=ORIGIN, follow_redirects=False) as second:
         second_cookie = signed_in(second)
         second_token = second.get(AUTH + "/csrf").json()["token"]
-        assert second.get(AUTH + "/me").json()["username"] == "other"
+        assert second.get(AUTH + "/me").json()["username"] == "fixture"
+        assert second.get(AUTH + "/me").json()["id"] != first.get(AUTH + "/me").json()["id"]
         assert second.post(AUTH + "/logout", headers={"X-CSRF-Token": first_token}).status_code == 403
         assert first.post(AUTH + "/logout", headers={"X-CSRF-Token": second_token}).status_code == 403
         assert second.post("/api/future-mutation").status_code == 403

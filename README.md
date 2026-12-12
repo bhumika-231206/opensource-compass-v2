@@ -2,7 +2,9 @@
 
 Discover smarter. Contribute confidently.
 
-OpenSource Compass provides public GitHub issue and repository discovery, explainable opportunity scores, optional GitHub sign-in, and a private personal workspace. The SQLite-backed FastAPI server serves the React frontend and JSON API from one origin on port 8765. Discovery needs no sign-in or paid service.
+OpenSource Compass provides public GitHub issue and repository discovery, explainable opportunity scores, optional GitHub sign-in, and a private personal workspace. FastAPI serves the React frontend and JSON API from one origin. Local development uses SQLite on port 8765; production requires PostgreSQL. Discovery needs no sign-in or paid service.
+
+Screenshots: [desktop light](docs/screenshots/phase05/desktop-light.png), [desktop dark](docs/screenshots/phase05/desktop-dark.png), and [mobile dark](docs/screenshots/phase05/mobile-dark.png). These are development captures; replace them with public release captures after the production hostname and OAuth flow are verified.
 
 The interface supports light and dark themes with a saved browser preference. Discover is available to everyone; Dashboard, Bookmarks, Contributions, My Notes and Profile appear after GitHub sign-in. Search filters and results remain in place while moving between workspace views.
 
@@ -18,9 +20,11 @@ The **For You** tab ranks public issues using 50% opportunity, 35% compatibility
 
 Expand **Contribution assistant** on an issue card and choose **Analyze issue** for structured guidance and a local checklist. This deterministic mode works without an AI key and cites the retrieved public issue and repository. No external AI provider is enabled or installed, and no external repository actions are performed. See [intelligence API, scoring rules and limitations](docs/intelligence-api.md).
 
+The assistant applies fixed rules to public GitHub data. It does not generate new prose with a language model, inspect repository files, verify that an issue is suitable, or submit a contribution. Read the issue and confirm scope with maintainers before acting.
+
 ## Setup
 
-Requires Python 3.14+, Node.js 24+, and npm 11+ (the versions verified in this Codespace). From the repository root:
+Requires Python 3.12+ and Node.js 22+ (the container uses Python 3.12 and Node 22; the Codespace used Python 3.14 and Node 24). From the repository root:
 
 ```bash
 python3 -m venv .venv
@@ -75,3 +79,13 @@ git diff --check
 ```
 
 See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [discovery API](docs/discovery-api.md), and [workspace API](docs/workspace-api.md).
+
+## Production preparation
+
+The [deployment guide](docs/deployment.md) describes the zero-cost candidate architecture, required environment, OAuth callback, migration and rollback steps, free-tier limits and launch blockers. The multi-stage [Dockerfile](Dockerfile) builds the frontend and serves it from FastAPI on the same origin. `COMPASS_ENV=production` rejects startup without a PostgreSQL URL, HTTPS public origin and GitHub OAuth credentials. The production command applies Alembic migrations before serving; `/api/health` and `/api/ready` support health checks. [GitHub Actions CI](.github/workflows/ci.yml) runs backend tests, frontend lint and build. No infrastructure or external AI provider is enabled by this repository.
+
+## Security, privacy and limits
+
+GitHub sign-in uses OAuth state and PKCE. Sessions use Secure, HttpOnly, host-only cookies; writes require a session-specific CSRF token. Private notes, bookmarks, contribution records and preferences are stored in the configured database and scoped to the signed-in account. Sign-out revokes the server session. Public issue text is untrusted and the assistant treats it as data. GitHub OAuth access tokens are used for sign-in and are not stored. See [architecture](docs/architecture.md) and [deployment](docs/deployment.md) for details.
+
+The application does not synchronize contribution status with GitHub. Discovery considers at most the first 100 public candidates and its scores are estimates. GitHub rate limits, free-host sleep, and database availability affect the service. Saved workspace data needs a tested backup process before public use. No external AI service is active.

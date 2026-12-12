@@ -39,6 +39,7 @@ def test_quality_filter_and_false_positive():
     valid = issue()
     assert discovery.normalize_issue(valid, public_search=True)
     assert discovery.normalize_issue(issue(title="We are hiring developers"), public_search=True) is None
+    assert discovery.normalize_issue(issue(title="Hiring: maintainers for paid role"), public_search=True) is None
     assert discovery.normalize_issue(issue(title="Summer internship listing"), public_search=True) is None
     assert discovery.normalize_issue(issue(title="Volunteer application portal"), public_search=True) is None
     assert discovery.normalize_issue(issue(title="Fix internship application bug"), public_search=True)
@@ -48,6 +49,17 @@ def test_quality_filter_and_false_positive():
     assert discovery.normalize_issue(issue(state="closed"), public_search=True) is None
     assert discovery.normalize_issue(issue(title="test"), public_search=True) is None
     assert discovery.normalize_issue(valid, repository=repo(private=True)) is None
+    assert discovery.normalize_repo(repo(license={"spdx_id": "NOASSERTION"}))["license"] is None
+
+
+def test_unknown_assignment_is_not_marked_available():
+    raw = issue()
+    del raw["assignees"]
+    scored = discovery.score(discovery.normalize_issue(raw, public_search=True))
+    assert scored["scores"]["explanations"][0] == "Assignment unknown"
+    assert scored["scores"]["opportunity_breakdown"]["availability"] != 25
+    assert not list(discovery.filtered([raw], kind="any", beginner=False, unassigned=True,
+        age=None, activity=None, discussion=None, text_language="all", public_search=True))
 
 
 def test_scoring_and_language_and_pagination():

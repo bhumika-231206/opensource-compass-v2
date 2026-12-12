@@ -79,7 +79,7 @@ class GitHubDiscoveryClient:
                                 raise UpstreamError()
                             self.cache[key] = (time.monotonic() + self.ttl, result)
                             self.cache.move_to_end(key)
-                            while len(self.cache) > 128:
+                            while len(self.cache) > 32:
                                 self.cache.popitem(last=False)
                             return result
                     raise UpstreamError()

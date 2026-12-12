@@ -46,8 +46,8 @@ export function useWorkspace(user, onSessionExpired) {
     generation.current += 1
     if (!user) return
     const controller = new AbortController()
-    const start = window.setTimeout(() => { setData(empty); setLoading(true); setError(''); setMessage(''); setFeedbackOwner(user.username) }, 0)
-    reload(controller.signal, user.username).catch(cause => {
+    const start = window.setTimeout(() => { setData(empty); setLoading(true); setError(''); setMessage(''); setFeedbackOwner(user.id) }, 0)
+    reload(controller.signal, user.id).catch(cause => {
       if (cause.name === 'AbortError') return
       if (cause.message === 'session-expired') onSessionExpired()
       else setError('Could not load your workspace. Refresh to try again.')
@@ -57,12 +57,12 @@ export function useWorkspace(user, onSessionExpired) {
 
   async function mutate(path, options, success) {
     if (pendingRef.current || !user) return false
-    pendingRef.current = true; setPending(true); setError(''); setMessage(''); setFeedbackOwner(user.username)
+    pendingRef.current = true; setPending(true); setError(''); setMessage(''); setFeedbackOwner(user.id)
     const current = generation.current
     try {
       await workspaceRequest(path, options)
       if (current === generation.current) {
-        await reload(undefined, user.username)
+        await reload(undefined, user.id)
         setMessage(success)
       }
       return true
@@ -73,9 +73,9 @@ export function useWorkspace(user, onSessionExpired) {
     } finally { pendingRef.current = false; setPending(false) }
   }
 
-  return { ...(user && dataOwner === user.username ? data : empty), loading: Boolean(user) && loading,
-    pending: Boolean(user) && pending, message: user && feedbackOwner === user.username ? message : '',
-    error: user && feedbackOwner === user.username ? error : '', mutate, reload }
+  return { ...(user && dataOwner === user.id ? data : empty), loading: Boolean(user) && loading,
+    pending: Boolean(user) && pending, message: user && feedbackOwner === user.id ? message : '',
+    error: user && feedbackOwner === user.id ? error : '', mutate, reload }
 }
 
 export function issueInput(issue) {

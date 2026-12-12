@@ -1,4 +1,5 @@
 from pathlib import Path
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -8,13 +9,20 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .auth import router as auth_router, verify_mutation
+from .production import validate_production
 from .database import SessionLocal, get_session
 from .notes import router as notes_router
 from .discovery import router as discovery_router
 from .workspace import router as workspace_router
 from .assistant import router as intelligence_router
 
-app = FastAPI(title="OpenSource Compass")
+@asynccontextmanager
+async def lifespan(application):
+    validate_production()
+    yield
+
+
+app = FastAPI(title="OpenSource Compass", lifespan=lifespan)
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 
@@ -40,6 +48,8 @@ async def auth_headers(request: Request, call_next):
     if request.url.path.startswith(("/api/auth/", "/api/notes", "/api/workspace")):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
     return response
 
 

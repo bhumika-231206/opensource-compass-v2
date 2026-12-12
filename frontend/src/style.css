@@ -13,3 +13,4 @@
 
 .match-panel{padding:14px;margin:12px 0;background:var(--soft);border-radius:8px;font-size:12px}.match-panel li,.assistant-panel li{margin:8px 0}.assistant-panel h4{margin:20px 0 8px}.assistant-panel p{white-space:pre-wrap;overflow-wrap:anywhere}.assistant-checklist{display:grid;gap:10px}.assistant-checklist label{display:flex;align-items:center;gap:8px}.personalized-results{margin-top:20px}
 .assistant-panel .score-explanation{font-size:14px;line-height:1.65}.assistant-panel h4{font-size:14px;font-weight:700;color:var(--text)}.assistant-panel ul{list-style:disc;padding-left:22px}.assistant-panel .status-pill{display:inline-block;margin-top:12px}.match-panel ul{list-style:disc;padding-left:18px}
+@media(max-width:700px){.skip-link:focus{top:64px}}

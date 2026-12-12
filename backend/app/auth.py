@@ -11,7 +11,8 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy import delete, select
-from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from .database import get_session
@@ -48,6 +49,10 @@ def configuration():
 
 def digest(namespace, value):
     return hashlib.sha256(f"{namespace}:{value}".encode()).hexdigest()
+
+
+def user_insert(dialect_name):
+    return (postgres_insert if dialect_name == "postgresql" else sqlite_insert)(User)
 
 
 def valid_nonce(value):
@@ -104,7 +109,7 @@ async def callback(request: Request, db: Session = Depends(get_session)):
         except ProviderError:
             response = outcome("failed")
         else:
-            statement = insert(User).values(**profile)
+            statement = user_insert(db.bind.dialect.name).values(**profile)
             user_id = db.scalar(statement.on_conflict_do_update(
                 index_elements=[User.github_user_id],
                 set_=dict(github_username=profile["github_username"], avatar_url=profile["avatar_url"],
@@ -137,7 +142,7 @@ def current_session(request: Request, db: Session = Depends(get_session)):
 @router.get("/me")
 def me(record: AuthSession = Depends(current_session), db: Session = Depends(get_session)):
     user = db.get(User, record.user_id)
-    return {"username": user.github_username, "avatar_url": user.avatar_url}
+    return {"id": user.id, "username": user.github_username, "avatar_url": user.avatar_url}
 
 
 @router.get("/csrf")

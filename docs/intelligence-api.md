@@ -26,7 +26,7 @@ Only configured dimensions participate. Sum each dimension's weight times its va
 
 False Boolean preferences mean no restriction, not a preference for assigned or advanced issues. Unspecified dimensions are excluded, not assigned default compatibility.
 
-Personalized ranking is **50% opportunity + 35% personal compatibility + 15% beginner suitability**, rounded to one decimal. Existing opportunity and beginner rules are unchanged; see [discovery scoring](discovery-api.md). These are metadata heuristics, not verified difficulty or suitability. Ties use canonical issue URLs. Rank order is then limited to two issues per repository and 20 displayed issues.
+Personalized ranking is **50% opportunity + 35% personal compatibility + 15% beginner suitability**, rounded to one decimal. Opportunity and beginner rules are described in [discovery scoring](discovery-api.md). These are metadata heuristics, not verified difficulty or suitability. Ties use canonical issue URLs. Rank order is then limited to two issues per repository and 20 displayed issues.
 
 ## Retrieval and caching
 
@@ -34,7 +34,7 @@ With searchable language preferences, retrieve at most 30 candidates for each of
 
 Deduplicate canonical URLs, apply existing contribution quality filters, and enforce enabled beginner/unassigned restrictions. Fetch metadata for at most the first 12 distinct candidate repositories, with the shared client's concurrency limit of three. Failed or omitted metadata is unknown; explicit private/archived metadata excludes the candidate. Each request is bounded by the existing 12-second total/5-second HTTP timeouts, 2 MB response cap and safe GitHub redirects. At most 15 upstream calls occur for language-based recommendations (13 for global).
 
-Only public GitHub responses use the existing process-local 90-second, 128-entry LRU cache. Personalized responses are never shared or cached. Each recommendation request loads preferences from the session owner and recomputes compatibility, so saved changes apply immediately. Public status does not establish an open-source license.
+Only public GitHub responses use the existing process-local 90-second, 32-entry LRU cache. Personalized responses are never shared or cached. Each recommendation request loads preferences from the session owner and recomputes compatibility, so saved changes apply immediately. Public status does not establish an open-source license.
 
 ## Guidance provider boundary
 

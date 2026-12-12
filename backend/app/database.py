@@ -22,11 +22,13 @@ class Base(DeclarativeBase):
 
 def make_engine(url: str | None = None) -> Engine:
     url = url or database_url()
+    pool_options = {"pool_size": 2, "max_overflow": 0, "pool_timeout": 10} if url.startswith("postgresql") else {}
     engine = create_engine(
         url,
         pool_pre_ping=True,
         hide_parameters=True,
         connect_args={"check_same_thread": False} if url.startswith("sqlite:") else {},
+        **pool_options,
     )
     if engine.dialect.name == "sqlite":
         @event.listens_for(engine, "connect")

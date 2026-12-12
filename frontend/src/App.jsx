@@ -69,7 +69,7 @@ export default function App() {
         {user && view === 'dashboard' && <Dashboard workspace={workspace} onDiscover={() => navigate('discover')}/>}
         {user && view === 'bookmarks' && <Bookmarks workspace={workspace} onDiscover={() => navigate('discover')} onContributions={() => navigate('contributions')}/>}
         {user && view === 'contributions' && <Contributions workspace={workspace} onDiscover={() => navigate('discover')}/>}
-        {user && view === 'notes' && <PrivateNotes key={user.username} onSessionExpired={expireSession}/>}
+        {user && view === 'notes' && <PrivateNotes key={user.id} onSessionExpired={expireSession}/>}
         {user && view === 'profile' && <Profile user={user} workspace={workspace}/>}
       </main>
     </div>

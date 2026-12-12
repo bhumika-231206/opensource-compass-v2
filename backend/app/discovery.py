@@ -17,7 +17,7 @@ BEGINNER = ("good first issue", "beginner", "first-timers-only", "easy", "help w
 KNOWN_LANGUAGES = {"python": "Python", "javascript": "JavaScript", "typescript": "TypeScript",
                    "java": "Java", "go": "Go", "rust": "Rust", "c++": "C++"}
 PROMO_CTA = re.compile(r"\b(?:we are hiring|we're hiring|apply now|send (?:your )?(?:resume|cv)|sponsored post)\b", re.I)
-PROMO_TITLE = re.compile(r"^(?:job (?:opening|listing|advertisement|posting|position)|(?:summer )?internship (?:opening|listing|opportunity|position)|volunteer (?:application|position|opportunity)|recruitment (?:drive|post|announcement))\b", re.I)
+PROMO_TITLE = re.compile(r"^(?:hiring|join our team|job (?:opening|listing|advertisement|posting|position)|(?:summer )?internship (?:opening|listing|opportunity|position)|volunteer (?:application|position|opportunity)|recruitment (?:drive|post|announcement))\b", re.I)
 PLACEHOLDER = re.compile(r"^(?:test|testing|hello|hi|todo|placeholder|asdf|issue|new issue|help)$", re.I)
 NON_ENGLISH = re.compile(r"[\u0400-\u052f\u0600-\u06ff\u0900-\u097f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 
@@ -81,7 +81,7 @@ def normalize_repo(raw):
     return {"full_name": raw.get("full_name"), "description": str(raw.get("description") or "")[:500],
             "url": url, "language": raw.get("language"), "stars": raw.get("stargazers_count", 0),
             "open_issues": raw.get("open_issues_count", 0), "updated_at": raw.get("updated_at"),
-            "license": license_data.get("spdx_id"), "public": True}
+            "license": license_data.get("spdx_id") if license_data.get("spdx_id") not in (None, "NOASSERTION") else None, "public": True}
 
 
 def normalize_issue(raw, repository=None, public_search=False):
@@ -125,7 +125,8 @@ def score(issue):
     labels = [x.lower() for x in issue["labels"]]
     body = issue["body_excerpt"]
     comments = issue["comments"] if isinstance(issue["comments"], int) and issue["comments"] >= 0 else 99
-    unassigned = issue["assignees"] == 0
+    assignment_known = issue.get("assignment_known", False)
+    unassigned = assignment_known and issue["assignees"] == 0
     fresh = days_ago(issue["updated_at"])
     age = days_ago(issue["created_at"])
     actionable = len(body) >= 80 and bool(re.search(r"\b(?:expected|actual|steps|should|when|error|fix|add|implement|reproduce)\b", body, re.I))
@@ -141,7 +142,7 @@ def score(issue):
                 "scope": 5 if comments <= 10 and len(body) <= 3000 else 2}
     issue["scores"] = {"opportunity": sum(opportunity.values()), "beginner": sum(beginner.values()),
                        "opportunity_breakdown": opportunity, "beginner_breakdown": beginner,
-                       "explanations": ["Unassigned" if unassigned else "Already assigned",
+                       "explanations": ["Assignment unknown" if not assignment_known else "Unassigned" if unassigned else "Already assigned",
                                         f"Last activity {fresh} days ago", f"{comments} comments",
                                         "Beginner label present" if beginner["labels"] == 35 else "No beginner label",
                                         "Description has actionable cues" if actionable else "Description clarity is limited"]}
@@ -160,7 +161,7 @@ def filtered(issues, *, kind, beginner, unassigned, age, activity, discussion, t
             continue
         if beginner and not any(x in labels for x in BEGINNER):
             continue
-        if unassigned and issue["assignees"]:
+        if unassigned and (not issue["assignment_known"] or issue["assignees"]):
             continue
         if age and days_ago(issue["created_at"]) > age:
             continue

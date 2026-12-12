@@ -14,3 +14,5 @@ Each milestone should be small enough to test independently in the browser and t
 Phase 04 checkpoint: `8767c16d30df8cc6da445216342171c7ca233045` was committed and pushed after 49 backend tests, frontend lint/build and exclusion checks passed. Local HEAD and remote main were identical before Phase 05 began.
 
 Phase 05 verification: 54 backend tests, frontend lint/build and diff checks passed. Chromium 160 verified personalized and assistant flows, workspace regressions, account isolation, both themes and mobile layout. Live public GitHub checks passed. See [verification record](phase05-verification.md). No external AI verification is claimed.
+
+9. **Phase 06 — final hardening and production preparation (owner review pending).** Audits security, discovery quality, performance and accessibility; adds PostgreSQL support, production validation, container startup, CI and deployment documentation. Phase 06 changes remain uncommitted until owner browser verification. No deployment or paid service is authorized.
