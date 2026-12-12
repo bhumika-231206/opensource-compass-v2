@@ -1,16 +1,38 @@
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .database import get_session
+from .auth import router as auth_router, verify_mutation
+from .database import SessionLocal, get_session
 
 app = FastAPI(title="OpenSource Compass")
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+app.include_router(auth_router)
+
+
+@app.middleware("http")
+async def auth_headers(request: Request, call_next):
+    if request.url.path.startswith("/api/") and request.method not in {"GET", "HEAD", "OPTIONS"}:
+        try:
+            with SessionLocal() as db:
+                verify_mutation(request, db)
+        except HTTPException as error:
+            response = JSONResponse({"detail": error.detail}, status_code=error.status_code)
+        else:
+            response = await call_next(request)
+    else:
+        response = await call_next(request)
+    if request.url.path.startswith("/api/auth/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @app.get("/api/health")

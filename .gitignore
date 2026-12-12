@@ -25,3 +25,7 @@ data/
 **/secrets.json
 *.log
 *.pid
+*.cookie
+*.cookies
+*.token
+*.tokens
