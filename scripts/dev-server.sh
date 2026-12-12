@@ -27,7 +27,7 @@ case "${1:-}" in
     fi
     [[ -x "$ROOT/.venv/bin/uvicorn" ]] || { echo "Install backend dependencies first" >&2; exit 1; }
     [[ -d "$ROOT/frontend/node_modules" ]] || { echo "Install frontend dependencies first" >&2; exit 1; }
-    (cd "$ROOT/frontend" && env -u COMPASS_GITHUB_CLIENT_SECRET -u COMPASS_GITHUB_CLIENT_ID npm run build)
+    (cd "$ROOT/frontend" && env -u COMPASS_GITHUB_CLIENT_SECRET -u COMPASS_GITHUB_CLIENT_ID -u COMPASS_GITHUB_API_TOKEN npm run build)
     (umask 077; mkdir -p "$RUNTIME" "$ROOT/data"; touch "$LOGFILE"; chmod 700 "$RUNTIME" "$ROOT/data"; chmod 600 "$LOGFILE")
     if ! (cd "$ROOT/backend" && umask 077 && "$ROOT/.venv/bin/python" -m alembic -c alembic.ini upgrade head); then
       echo "Database migration failed; server was not started" >&2

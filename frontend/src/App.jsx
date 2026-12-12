@@ -1,6 +1,7 @@
 import { createElement, useCallback, useEffect, useState } from 'react'
 import AuthControls from "./AuthControls"
 import PrivateNotes from './PrivateNotes'
+import Discovery from './Discovery'
 
 export default function App() {
   const [info, setInfo] = useState(null)
@@ -54,6 +55,7 @@ export default function App() {
         <p className="mt-6 max-w-xl text-xl leading-relaxed text-slate-600">{info?.tagline || 'Discover smarter. Contribute confidently.'}</p>
         {createElement(AuthControls, { user, onUserChange: setUser })}
         {user && createElement(PrivateNotes, { key: user.username, onSessionExpired: expireSession })}
+        {createElement(Discovery)}
         <section className="mt-16 rounded-2xl border border-sky-100 bg-sky-50 p-6" aria-live="polite">
           <h2 className="text-lg font-semibold">Application status</h2>
           {status === 'loading' && <p className="mt-2 text-slate-600">Checking backend connection…</p>}

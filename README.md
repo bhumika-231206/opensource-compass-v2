@@ -2,7 +2,7 @@
 
 Discover smarter. Contribute confidently.
 
-Phase 01B adds optional GitHub sign-in to the SQLite-backed FastAPI and React application. The backend serves the built frontend and JSON endpoints from one origin on port 8765. No account sign in or paid service is needed.
+OpenSource Compass provides public GitHub issue and repository discovery, explainable opportunity scores, optional GitHub sign-in, and private notes. The SQLite-backed FastAPI server serves the React frontend and JSON API from one origin on port 8765. Discovery needs no sign-in or paid service.
 
 ## Setup
 
@@ -42,6 +42,12 @@ The startup script loads the ignored local `.env`, creates the ignored `data/` d
    The script loads `.env` for both migrations and the backend. The callback is `APP_ORIGIN` plus `/api/auth/github/callback`. If the forwarded hostname changes, update both registration URLs and `APP_ORIGIN` together.
 4. Open the homepage URL in your browser while signed in to the private Codespace. Select **Sign in with GitHub**, authorize the new application, confirm your username and avatar, refresh, then select **Sign out** and refresh again to confirm anonymous access. The homepage and connectivity indicators work before credentials are supplied.
 
+## Discover contributions
+
+Open the website and search the Issues or Repositories tab. Filters cover programming language, issue type, beginner labels, assignment, age, activity, discussion size, and issue-text language. An exact `owner/repository` query opens that public repository's issue feed. Scores and their explanations are estimates from the first 100 public candidates returned by GitHub, not a full scan. Public visibility does not prove that a repository has an open-source license. See the [discovery API and ranking design](docs/discovery-api.md).
+
+The server may use `COMPASS_GITHUB_API_TOKEN` in the ignored `.env` for a higher GitHub API allowance. Leave it unset for anonymous public API access. Keep any token server side; never add it to Vite environment variables or commit it. Search results are constrained to public repositories even when a token is configured.
+
 ## Migrations
 
 From `backend/`, run `../.venv/bin/python -m alembic -c alembic.ini upgrade head` after setting `DATABASE_URL` if needed. Create future revisions with `../.venv/bin/python -m alembic -c alembic.ini revision -m "description"` and review the generated migration before applying it. Downgrades remove schema or data; use them only on disposable databases for testing. Do not downgrade the development database.
@@ -49,9 +55,9 @@ From `backend/`, run `../.venv/bin/python -m alembic -c alembic.ini upgrade head
 ## Checks
 
 ```bash
-(cd backend && timeout 60 ../.venv/bin/python -m pytest)
+(cd backend && timeout 90 ../.venv/bin/python -m pytest)
 (cd frontend && timeout 60 npm run lint && timeout 60 npm run build)
 git diff --check
 ```
 
-See [architecture](docs/architecture.md) and [roadmap](docs/roadmap.md).
+See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and [discovery API](docs/discovery-api.md).
