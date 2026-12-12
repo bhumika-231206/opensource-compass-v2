@@ -10,7 +10,13 @@ The interface supports light and dark themes with a saved browser preference. Di
 
 Sign in with GitHub to save an issue from a discovery card or start tracking it. Bookmarks have search, sorting, tracked-state filtering and optional personal notes. Contributions have seven manually recorded statuses, notes, an optional GitHub pull request URL, timestamps and a history of changes that remains after a tracking record is deleted. The dashboard calculates counts and recent activity from your own saved records; it never creates sample statistics. A status of **Completed** records what you entered and does not assert that GitHub merged or accepted anything.
 
-Profile stores preferred languages, skills, experience level, contribution types, beginner-friendly preference and unassigned-issue preference. You can edit or reset them. These preferences are stored for a later recommendation phase and do not change current discovery results. See the [private workspace API](docs/workspace-api.md).
+Profile stores preferred languages, skills, experience level, contribution types, beginner-friendly preference and unassigned-issue preference. You can edit or reset them. These preferences power the For You discovery tab; universal discovery keeps its own filters and ranking. See the [private workspace API](docs/workspace-api.md).
+
+## Personalized intelligence
+
+The **For You** tab ranks public issues using 50% opportunity, 35% compatibility and 15% beginner suitability. Match explanations include evidence coverage and explicitly unknown signals. Edit preferences directly from the tab, then save or track recommended issues using the existing workspace actions.
+
+Expand **Contribution assistant** on an issue card and choose **Analyze issue** for structured guidance and a local checklist. This deterministic mode works without an AI key and cites the retrieved public issue and repository. No external AI provider is enabled or installed, and no external repository actions are performed. See [intelligence API, scoring rules and limitations](docs/intelligence-api.md).
 
 ## Setup
 

@@ -108,6 +108,7 @@ def normalize_issue(raw, repository=None, public_search=False):
     assignees = raw.get("assignees") or []
     return {"id": raw.get("id"), "number": raw.get("number"), "title": title[:300],
             "body_excerpt": body.strip()[:400], "url": url, "repository": repo.get("full_name"),
+            "assignment_known": isinstance(raw.get("assignees"), list),
             "labels": labels[:20], "assignees": len(assignees) if isinstance(assignees, list) else 0,
             "comments": raw.get("comments", 0), "created_at": raw.get("created_at"),
             "updated_at": raw.get("updated_at"), "state": "open"}

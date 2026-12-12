@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { issueInput } from './workspace'
+import { issueInput, workspaceRequest } from './workspace'
+import IssueAssistant from './IssueAssistant'
 
 const kinds = ['any', 'bugs', 'documentation', 'features', 'testing', 'accessibility', 'performance']
 const languages = ['', 'Python', 'JavaScript', 'TypeScript', 'Java', 'Go', 'Rust', 'C++']
@@ -35,10 +36,12 @@ function IssueCard({ issue, user, workspace, onBookmarks, onContributions, onGue
   return <article className="result-card"><div className="card-top"><span className="repo-name">{issue.repository} <span>· #{issue.number}</span></span><span className="card-date">Updated {date(issue.updated_at)}</span></div>
     <h3><a href={issue.url} target="_blank" rel="noopener noreferrer">{issue.title}<span className="external" aria-hidden="true">↗</span></a></h3>
     <Excerpt text={issue.body_excerpt}/>
+    {issue.compatibility && <div className="match-panel"><div className="score-row"><Score label="Compatibility" value={issue.compatibility.score} kind="opportunity"/><Score label="Personalized rank" value={issue.personalized_score} kind="beginner"/></div><p>Evidence coverage: {issue.compatibility.evidence_coverage}% · {issue.compatibility.interpretation}</p><ul>{issue.compatibility.signals.map(signal => <li key={signal.signal}><strong>{signal.signal}:</strong> {signal.evidence} ({signal.value === null ? 'unknown' : `${Math.round(signal.value)}/100`})</li>)}</ul></div>}
     {!!issue.labels?.length && <div className="label-row">{issue.labels.map(label => <span className="issue-label" key={label}>{label}</span>)}</div>}
     <div className="card-footer"><div className="score-row"><Score label="Opportunity" value={issue.scores.opportunity} kind="opportunity"/><Score label="Beginner fit" value={issue.scores.beginner} kind="beginner"/></div><span className="meta-text">{issue.assignees ? 'Assigned' : 'Unassigned'} · {issue.comments} comments</span></div>
     <div className="discovery-actions"><button className="button button-secondary" disabled={workspace.pending || (user && workspace.loading)} onClick={save}>{bookmark ? '★ Saved · Remove' : '☆ Save issue'}</button><button className="button button-secondary" disabled={workspace.pending || (user && workspace.loading)} onClick={track}>{contribution ? 'View tracking' : 'Track contribution'}</button>{bookmark && <button className="text-button" onClick={onBookmarks}>Bookmarks →</button>}</div>
     <details className="score-details"><summary>How are these scores calculated?</summary><div className="score-explanation"><p>{issue.scores.explanations.join(' · ')}</p><p><strong>Opportunity:</strong> {Object.entries(issue.scores.opportunity_breakdown).map(([name, value]) => `${name} ${value}`).join(' · ')}</p><p><strong>Beginner:</strong> {Object.entries(issue.scores.beginner_breakdown).map(([name, value]) => `${name} ${value}`).join(' · ')}</p><small>Scores estimate visible signals and do not guarantee difficulty.</small></div></details>
+    <IssueAssistant key={user?.username || "guest"} issue={issue} user={user}/>
   </article>
 }
 function RepoCard({ repo }) {
@@ -46,7 +49,8 @@ function RepoCard({ repo }) {
 }
 function Field({ label, children }) { return <label className="filter-field"><span>{label}</span>{children}</label> }
 
-export default function Discovery({ user, workspace, onBookmarks, onContributions }) {
+export default function Discovery({ user, workspace, onBookmarks, onContributions, onPreferences }) {
+  const [personalized, setPersonalized] = useState(false)
   const [tab, setTab] = useState('issues')
   const [draft, setDraft] = useState(initial)
   const [filters, setFilters] = useState(initial)
@@ -86,6 +90,9 @@ export default function Discovery({ user, workspace, onBookmarks, onContribution
 
   return <section className="page-section discovery" aria-label="Discover public contribution opportunities">
     <div className="page-heading"><span className="eyebrow">DISCOVER / OPEN SOURCE</span><h1>Find work worth doing.</h1><p>Explore public GitHub issues and repositories, with clear signals to help you choose where to contribute.</p></div>
+    <div className="tab-list" role="tablist" aria-label="Recommendation view"><button className={!personalized ? 'tab active' : 'tab'} role="tab" aria-selected={!personalized} onClick={() => setPersonalized(false)}>All discovery</button><button className={personalized ? 'tab active' : 'tab'} role="tab" aria-selected={personalized} onClick={() => setPersonalized(true)}>For You</button></div>
+    {personalized && <ForYou key={user?.username || 'guest'} user={user} workspace={workspace} onBookmarks={onBookmarks} onContributions={onContributions} onPreferences={onPreferences}/>}
+    <div hidden={personalized}>
     <div className="search-panel"><div className="tab-list" role="tablist" aria-label="Discovery type">{['issues', 'repositories'].map(name => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => selectTab(name)} className={tab === name ? 'tab active' : 'tab'}>{name === 'issues' ? 'Issues' : 'Repositories'}</button>)}</div>
       <form onSubmit={submit}><label className="search-label" htmlFor="discovery-query">Search keywords or owner/repository</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="discovery-query" maxLength="120" value={draft.q} onChange={event => update('q', event.target.value)} placeholder="Search topics, issues, or owner/repository"/><button className="button button-primary" type="submit">Search <span aria-hidden="true">→</span></button></div>
         <div className="preset-row"><span>Try:</span>{presets.map(preset => <button type="button" className="preset" key={preset.label} onClick={() => applyPreset(preset.values)}>{preset.label}</button>)}</div>
@@ -104,5 +111,29 @@ export default function Discovery({ user, workspace, onBookmarks, onContribution
       {state.status === 'ready' && <>{!state.data.items.length ? <div className="feedback-panel"><h3>No matches in this candidate pool</h3><p>Try broader filters or a different search. GitHub results are limited to the first 100 candidates.</p><button className="button button-secondary" onClick={() => { setDraft(initial); setFilters(initial); setPage(1) }}>Clear filters</button></div> : <div className="results-list">{state.data.items.map(item => tab === 'issues' ? <IssueCard key={item.url} issue={item} user={user} workspace={workspace} onBookmarks={onBookmarks} onContributions={onContributions} onGuestPrompt={() => setGuestPrompt(true)}/> : <RepoCard key={item.url} repo={item}/>)}</div>}
         <div className="pagination"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)}>← Previous</button><span>Page {page} · {pagination.candidate_count} candidates</span><button type="button" disabled={!pagination.has_next} onClick={() => setPage(value => value + 1)}>Next →</button></div><p className="limitations">{state.data.limitations.join(' ')}</p></>}
     </div>
+    </div>
   </section>
+}
+
+function ForYou({ user, workspace, onBookmarks, onContributions, onPreferences }) {
+  const [state, setState] = useState({ loading: true, data: null, error: '' })
+  const [retry, setRetry] = useState(0)
+  const preferencesKey = JSON.stringify(workspace.preferences)
+  useEffect(() => {
+    if (!user) return
+    const controller = new AbortController()
+    setState({ loading: true, data: null, error: '' })
+    workspaceRequest('/recommendations', { signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) setState({ loading: false, data, error: '' })
+    }).catch(error => {
+      if (!controller.signal.aborted) setState({ loading: false, data: null, error: error.message === 'session-expired' ? 'Sign in again to see your recommendations.' : error.message })
+    })
+    return () => controller.abort()
+  }, [user, preferencesKey, retry])
+  if (!user) return <div className="feedback-panel"><h2>Your next contribution</h2><p><a href="/api/auth/github/login">Sign in with GitHub</a> and set preferences for personalized recommendations.</p></div>
+  return <div className="personalized-results"><div className="results-heading"><h2>For You</h2><button className="button button-secondary" onClick={onPreferences}>Edit preferences</button></div>
+    {state.loading && <p role="status">Finding matching opportunities…</p>}
+    {state.error && <div className="feedback-panel" role="alert"><p>{state.error}</p><button className="button button-secondary" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
+    {state.data && <>{state.data.needs_preferences ? <div className="feedback-panel"><h3>Tell us what interests you</h3><p>Set your languages, skills or contribution preferences to get started.</p><button className="button button-primary" onClick={onPreferences}>Set preferences</button></div> : !state.data.items.length ? <div className="feedback-panel"><h3>No matching opportunities in this pool</h3><p>Try updating your preferences or explore All discovery.</p></div> : <div className="results-list">{state.data.items.map(issue => <IssueCard key={issue.url} issue={issue} user={user} workspace={workspace} onBookmarks={onBookmarks} onContributions={onContributions}/>)}</div>}<p className="limitations">{state.data.limitations.join(' ')}</p></>}
+  </div>
 }
