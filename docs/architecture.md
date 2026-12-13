@@ -1,5 +1,7 @@
 # Architecture
 
+The public release runs at https://opensource-compass-v2.onrender.com. Production authentication and functionality at `2402cef` are owner verified. The phase verification notes below record historical development evidence. Current release capture provenance is documented in [the screenshot guide](screenshots/release/README.md).
+
 The `backend` directory contains a FastAPI application with `/api/health`, `/api/info`, and database backed `/api/ready`. The `frontend` directory contains a React application styled with Tailwind CSS and built by Vite. FastAPI serves `frontend/dist` on the same origin as its API. The landing page displays backend and database connectivity independently.
 
 Single origin verification matches the browser's deployed request pattern and avoids a separate proxy or cross origin settings masking integration problems. Port 8765 is used for the private forwarded Codespaces application. The dev server script builds before startup, refuses a port conflict, stores its PID and restricted logs under ignored `.runtime`, and starts a detached Uvicorn process.
@@ -16,7 +18,7 @@ The backend exchanges the code and verifier at GitHub and calls the authenticate
 
 ## Session and CSRF lifecycle
 
-Login atomically updates the user, revokes the presented session and creates a fresh random 256-bit identifier. SQLite stores its SHA-256 digest, a user foreign key and a seven-day absolute expiration. The browser receives a matching Max-Age cookie with the __Host- prefix, Path=/, Secure, HttpOnly and SameSite=Lax. Every authenticated request checks expiry. Login prunes expired rows. Logout deletes the server-side session and expires the cookie. Other browsers have independent sessions.
+Login atomically updates the user, revokes the presented session and creates a fresh random 256-bit identifier. The configured database stores its SHA-256 digest, a user foreign key and a seven-day absolute expiration. The browser receives a matching Max-Age cookie with the __Host- prefix, Path=/, Secure, HttpOnly and SameSite=Lax. Every authenticated request checks expiry. Login prunes expired rows. Logout deletes the server-side session and expires the cookie. Other browsers have independent sessions.
 
 Login also creates an independent random 256-bit CSRF token stored in its session row. Sessions created before this migration receive one when they next request `/api/auth/csrf`. The frontend asks for the token immediately before a write, keeps it only in memory, and sends it in `X-CSRF-Token`. One middleware guard checks every unsafe `/api/` request: it requires an unexpired session and compares the submitted token to that session's token in constant time. An explicit `Sec-Fetch-Site: cross-site` fails even with a valid token. Logout revokes both the session and its token; login rotation creates new values. Other sessions and accounts cannot reuse a token. Auth responses carry `Cache-Control: no-store`, the token endpoint requires authentication, and the API sends no CORS permissions, so another origin's script cannot read the token or send the custom header through preflight. The session cookie is host-only, Secure, HttpOnly and SameSite=Lax.
 
@@ -96,3 +98,18 @@ The PostgreSQL engine limits each process to two pooled connections with no over
 The OAuth implementation keeps browser-bound state, PKCE, opaque host-only Secure cookies, session rotation, and a session-bound CSRF token. The central middleware guards all unsafe API methods. Private API responses are no-store; external GitHub URLs are validated and rendered as text links. The GitHub token used to identify a user is discarded after fetching their profile. Public discovery responses alone are cached in process. The OAuth upsert now selects the active database dialect, and frontend private state keys use the stable internal user ID so renamed or reused GitHub usernames cannot alias displayed workspace data. External AI remains disabled; the deterministic assistant receives only allowlisted public metadata and discloses its uncertainty.
 
 The public GitHub cache is limited to 32 responses with a 90-second TTL and 2 MB response cap. Search ranking evaluates at most 100 candidates. Recommendation requests can use up to three searches and twelve repository lookups; assistant analysis uses two public lookups. Free hosting and GitHub rate limits can therefore restrict availability. Scores are estimates of visible metadata, not proof of issue difficulty, maintainer willingness or licensing. See [deployment and rollback](deployment.md) and [intelligence API](intelligence-api.md).
+
+## Persistence relationships
+
+```mermaid
+erDiagram
+    users ||--o{ auth_sessions : authenticates
+    users ||--o{ notes : owns
+    users ||--o{ bookmarks : saves
+    users ||--o{ contributions : tracks
+    users ||--o{ contribution_events : records
+    users ||--o| preferences : configures
+    contributions o|--o{ contribution_events : preserves_history
+```
+
+`oauth_states` stores short-lived login-attempt digests separately from account-owned records. Contribution event rows retain their owner when deletion of a tracking row clears the nullable contribution reference.
