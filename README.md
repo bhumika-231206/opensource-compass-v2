@@ -13,6 +13,17 @@ A full-stack application for discovering public GitHub opportunities, understand
 
 The owner verified production authentication and application functionality at release commit `2402cef`. Free hosting may take time to wake after inactivity. This documentation preparation used isolated local fixtures.
 
+## At a glance
+
+| Area | What reviewers can inspect |
+| --- | --- |
+| Product | [Hosted application](https://opensource-compass-v2.onrender.com/) and [demonstration screenshots](#product-gallery) |
+| Ranking | [Explainable ranking design](docs/discovery-api.md) and [deterministic recommendations](docs/intelligence-api.md); not a trained ML model |
+| Engineering | [Architecture and security design](docs/architecture.md), [API](docs/workspace-api.md) and [deployment](docs/deployment.md) |
+| Verification | [GitHub Actions run #5](https://github.com/bhumika-231206/opensource-compass-v2/actions/runs/50326255916) passed backend tests, frontend lint/build and whitespace checks at commit `37ff21039a9d5279e590a6e82832add7171ad7e4` |
+
+Hosted CI verifies software checks, not recommendation effectiveness or current production availability. The release gallery uses labeled synthetic fixtures.
+
 ## What you can do
 
 - Search public issues and repositories with language, contribution type, assignment, age and activity filters.
