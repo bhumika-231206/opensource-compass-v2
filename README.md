@@ -131,3 +131,11 @@ See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [discovery
 ## License
 
 Licensed under the [MIT License](LICENSE). Copyright © 2026 Bhumika.
+
+## Project walkthrough
+
+![Animated walkthrough of OpenSource Compass fixture screens](docs/demo-walkthrough.gif)
+
+A three-frame slideshow of the previously reviewed public screenshots, not a live recording. [Quality checks and measured coverage](docs/quality-checks.md).
+
+[![CodeQL](https://github.com/bhumika-231206/opensource-compass-v2/actions/workflows/codeql.yml/badge.svg)](https://github.com/bhumika-231206/opensource-compass-v2/actions/workflows/codeql.yml) [![Documentation evidence](https://github.com/bhumika-231206/opensource-compass-v2/actions/workflows/docs-check.yml/badge.svg)](https://github.com/bhumika-231206/opensource-compass-v2/actions/workflows/docs-check.yml)

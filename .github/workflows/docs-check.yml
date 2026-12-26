@@ -1,0 +1,30 @@
+name: Documentation evidence check
+on:
+  push:
+    paths:
+      - '**.md'
+      - 'docs/**'
+      - '.github/workflows/docs-check.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Check required public evidence files
+        run: |
+          test -s 'README.md'
+          test -s 'CONTRIBUTING.md'
+          test -s 'SECURITY.md'
+          test -s 'docs/architecture.md'
+          test -s 'docs/architecture-overview.md'
+          test -s 'docs/discovery-api.md'
+          test -s 'docs/screenshots/release/README.md'
+          test -s 'docs/demo-walkthrough.gif'
+          git diff --check
